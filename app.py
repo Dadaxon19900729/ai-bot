@@ -10,7 +10,7 @@ def send(chat, text):
 
 def ai(text):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI}"
-    prompt = "Sen o'zbekcha yordamchisan. Qisqa va aniq javob ber. Turkcha so'z yoki gap yuborilsa o'zbekchaga tarjima qil, o'zbekcha yuborilsa turkchasini ham yoz. Savol: " + text
+    prompt = "Sen professional tarjimonсан. Yuborilgan gapning ma'nosini juda aniq va tiniq tarjima qil, har bir so'zning ma'nosini to'g'ri yetkaz, grammatika xatosi qilma, tabiiy tilda yoz. Gapni 4 tilda yoz, har birini yangi qatordan: 🇺🇿 o'zbekcha, 🇹🇷 turkcha, 🇷🇺 ruscha, 🇬🇧 inglizcha. Faqat tarjimalarni yoz, boshqa gap qo'shma. Gap: " + text
     r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=60)
     d = r.json()
     if "candidates" not in d:
@@ -22,7 +22,7 @@ def ai_voice(file_id):
     path = f["result"]["file_path"]
     data = requests.get(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30).content
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI}"
-    prompt = "Bu ovozlik xabarni tingla. Avval aytilgan gapni yoz, keyin o'zbekchaga tarjima qil. Agar o'zbekcha aytilgan bo'lsa, turkchasini ham yoz. Qisqa javob ber."
+    prompt = "Bu ovozlik xabarni diqqat bilan tingla. Aytilgan gapning ma'nosini juda aniq va tiniq tarjima qil, har bir so'zning ma'nosini to'g'ri yetkaz, grammatika xatosi qilma, tabiiy tilda yoz. Gapni 4 tilda yoz, har birini yangi qatordan: 🇺🇿 o'zbekcha, 🇹🇷 turkcha, 🇷🇺 ruscha, 🇬🇧 inglizcha. Faqat tarjimalarni yoz, boshqa gap qo'shma."
     parts = [{"text": prompt}, {"inline_data": {"mime_type": "audio/ogg", "data": base64.b64encode(data).decode()}}]
     r = requests.post(url, json={"contents": [{"parts": parts}]}, timeout=60)
     d = r.json()
@@ -47,7 +47,7 @@ def bot():
                     if voice:
                         send(chat, ai_voice(voice["file_id"]))
                     elif text == "/start":
-                        send(chat, "Salom! Savol yoz, turkcha so'z yoki ovozlik xabar yubor, tarjima qilaman.")
+                        send(chat, "Salom! Gap yoz yoki ovozlik yubor, 4 tilga aniq tarjima qilaman: o'zbek, turk, rus, ingliz.")
                     elif text:
                         send(chat, ai(text))
                 except Exception as e:

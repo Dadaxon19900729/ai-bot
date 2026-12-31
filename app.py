@@ -46,7 +46,7 @@ def speak(chat, text):
         line = line.strip()[:190]
         if not line:
             return
-        r = requests.get("https://translate.google.com/translate_tts", params={"ie": "UTF-8", "q": line, "tl": "uz", "client": "tw-ob"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        r = requests.get("https://translate.google.com/translate_tts", params={"ie": "UTF-8", "q": line, "tl": "tr", "client": "tw-ob", "total": 1, "idx": 0, "textlen": len(line)}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
         if r.status_code == 200 and len(r.content) > 1000:
             requests.post(f"{API}/sendVoice", data={"chat_id": chat}, files={"voice": ("javob.mp3", r.content, "audio/mpeg")}, timeout=60)
         else:

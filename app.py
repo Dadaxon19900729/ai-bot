@@ -13,7 +13,8 @@ def ai(text):
     prompt = "Sen o'zbekcha yordamchisan. Qisqa va aniq javob ber. Turkcha so'z yoki gap yuborilsa o'zbekchaga tarjima qil, o'zbekcha yuborilsa turkchasini ham yoz. Savol: " + text
     r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=60)
     d = r.json()
-   if "candidates" not in d: return str(d)[:500] return d["candidates"][0]["content"]["parts"][0]["text"]
+   if "candidates" not in d: return str(d)[:500] 
+       return d["candidates"][0]["content"]["parts"][0]["text"]
 
 def bot():
     offset = 0

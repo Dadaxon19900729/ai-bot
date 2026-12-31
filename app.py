@@ -1,4 +1,5 @@
-import os, threading, time, requests, base64
+import os, threading, time, requests, base64, asyncio
+import edge_tts
 from flask import Flask
 app = Flask(__name__)
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
@@ -38,21 +39,29 @@ def ai_photo(file_id, caption):
     parts = [{"text": text}, {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(data).decode()}}]
     return gemini(parts)
 
+async def ovoz_yasa(text, voice):
+    data = b""
+    async for chunk in edge_tts.Communicate(text, voice).stream():
+        if chunk["type"] == "audio":
+            data += chunk["data"]
+    return data
+
 def speak(chat, text):
-    try:
-        line = text.split("\n")[0]
-        for belgi in ["🇺🇿", "🇹🇷", "🇷🇺", "🇬🇧"]:
-            line = line.replace(belgi, "")
-        line = line.strip()[:190]
-        if not line:
-            return
-        r = requests.get("https://translate.google.com/translate_tts", params={"ie": "UTF-8", "q": line, "tl": "tr", "client": "tw-ob", "total": 1, "idx": 0, "textlen": len(line)}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
-        if r.status_code == 200 and len(r.content) > 1000:
-            requests.post(f"{API}/sendVoice", data={"chat_id": chat}, files={"voice": ("javob.mp3", r.content, "audio/mpeg")}, timeout=60)
-        else:
-            send(chat, "Ovoz chiqmayapti: " + str(r.status_code))
-    except Exception as e:
-        send(chat, "Ovoz xatosi: " + str(e)[:200])
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    ovozlar = ["uz-UZ-MadinaNeural", "tr-TR-EmelNeural", "ru-RU-SvetlanaNeural", "en-US-AriaNeural"]
+    for i, line in enumerate(lines[:4]):
+        try:
+            for belgi in ["🇺🇿", "🇹🇷", "🇷🇺", "🇬🇧"]:
+                line = line.replace(belgi, "")
+            line = line.strip()[:300]
+            if not line:
+                continue
+            voice = ovozlar[i] if i < len(ovozlar) else ovozlar[0]
+            data = asyncio.run(ovoz_yasa(line, voice))
+            if len(data) > 1000:
+                requests.post(f"{API}/sendVoice", data={"chat_id": chat}, files={"voice": ("javob.mp3", data, "audio/mpeg")}, timeout=60)
+        except Exception as e:
+            send(chat, "Ovoz xatosi: " + str(e)[:200])
 
 def bot():
     offset = 0

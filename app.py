@@ -1,4 +1,4 @@
-import os, threading, time, requests, base64, io, wave
+import os, threading, time, requests, base64
 from flask import Flask
 app = Flask(__name__)
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
@@ -40,20 +40,19 @@ def ai_photo(file_id, caption):
 
 def speak(chat, text):
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={GEMINI}"
-        body = {"contents": [{"parts": [{"text": "Quyidagini ovozda o'qi: " + text[:500]}]}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}}}}
-        d = requests.post(url, json=body, timeout=60).json()
-        pcm = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(24000)
-            w.writeframes(pcm)
-        buf.seek(0)
-        requests.post(f"{API}/sendAudio", data={"chat_id": chat}, files={"audio": ("javob.wav", buf, "audio/wav")}, timeout=60)
-    except Exception:
-        pass
+        line = text.split("\n")[0]
+        for belgi in ["🇺🇿", "🇹🇷", "🇷🇺", "🇬🇧"]:
+            line = line.replace(belgi, "")
+        line = line.strip()[:190]
+        if not line:
+            return
+        r = requests.get("https://translate.google.com/translate_tts", params={"ie": "UTF-8", "q": line, "tl": "uz", "client": "tw-ob"}, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        if r.status_code == 200 and len(r.content) > 1000:
+            requests.post(f"{API}/sendVoice", data={"chat_id": chat}, files={"voice": ("javob.mp3", r.content, "audio/mpeg")}, timeout=60)
+        else:
+            send(chat, "Ovoz chiqmayapti: " + str(r.status_code))
+    except Exception as e:
+        send(chat, "Ovoz xatosi: " + str(e)[:200])
 
 def bot():
     offset = 0
@@ -75,8 +74,7 @@ def bot():
                         send(chat, javob)
                         speak(chat, javob)
                     elif photo:
-                        javob = ai_photo(photo[-1]["file_id"], m.get("caption", ""))
-                        send(chat, javob)
+                        send(chat, ai_photo(photo[-1]["file_id"], m.get("caption", "")))
                     elif text == "/start":
                         send(chat, "Salom! Men Yordamchi AI man. Gap yoz, ovozlik yoki rasm yubor. Tarjima qilaman, ariza/e'lon yozaman, savolga javob beraman.")
                     elif text:

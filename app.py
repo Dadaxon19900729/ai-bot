@@ -1,4 +1,4 @@
-import os, threading, time, requests
+import os, threading, time, requests, base64
 from flask import Flask
 app = Flask(__name__)
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
@@ -17,6 +17,19 @@ def ai(text):
         return str(d)[:500]
     return d["candidates"][0]["content"]["parts"][0]["text"]
 
+def ai_voice(file_id):
+    f = requests.get(f"{API}/getFile", params={"file_id": file_id}, timeout=30).json()
+    path = f["result"]["file_path"]
+    data = requests.get(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30).content
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI}"
+    prompt = "Bu ovozlik xabarni tingla. Avval aytilgan gapni yoz, keyin o'zbekchaga tarjima qil. Agar o'zbekcha aytilgan bo'lsa, turkchasini ham yoz. Qisqa javob ber."
+    parts = [{"text": prompt}, {"inline_data": {"mime_type": "audio/ogg", "data": base64.b64encode(data).decode()}}]
+    r = requests.post(url, json={"contents": [{"parts": parts}]}, timeout=60)
+    d = r.json()
+    if "candidates" not in d:
+        return str(d)[:500]
+    return d["candidates"][0]["content"]["parts"][0]["text"]
+
 def bot():
     offset = 0
     while True:
@@ -27,15 +40,18 @@ def bot():
                 m = u.get("message", {})
                 text = m.get("text", "")
                 chat = m.get("chat", {}).get("id")
-                if not chat or not text:
+                voice = m.get("voice")
+                if not chat:
                     continue
-                if text == "/start":
-                    send(chat, "Salom! Savol yoz yoki turkcha so'z yubor, tarjima qilaman.")
-                else:
-                    try:
+                try:
+                    if voice:
+                        send(chat, ai_voice(voice["file_id"]))
+                    elif text == "/start":
+                        send(chat, "Salom! Savol yoz, turkcha so'z yoki ovozlik xabar yubor, tarjima qilaman.")
+                    elif text:
                         send(chat, ai(text))
-                    except Exception as e:
-                        send(chat, "Xato bo'ldi, qayta urinib ko'r.")
+                except Exception as e:
+                    send(chat, "Xato bo'ldi, qayta urinib ko'r.")
         except Exception:
             time.sleep(3)
 

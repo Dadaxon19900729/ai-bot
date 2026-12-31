@@ -47,7 +47,7 @@ async def ovoz_yasa(text, voice):
     return data
 
 def speak(chat, text):
-    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
     ovozlar = ["uz-UZ-MadinaNeural", "tr-TR-EmelNeural", "ru-RU-SvetlanaNeural", "en-US-AriaNeural"]
     for i, line in enumerate(lines[:4]):
         try:
@@ -73,4 +73,31 @@ def bot():
                 m = u.get("message", {})
                 text = m.get("text", "")
                 chat = m.get("chat", {}).get("id")
-                voice = m.get("
+                voice = m.get("voice")
+                photo = m.get("photo")
+                if not chat:
+                    continue
+                try:
+                    if voice:
+                        javob = ai_voice(voice["file_id"])
+                        send(chat, javob)
+                        speak(chat, javob)
+                    elif photo:
+                        send(chat, ai_photo(photo[-1]["file_id"], m.get("caption", "")))
+                    elif text == "/start":
+                        send(chat, "Salom! Men Yordamchi AI man. Gap yoz, ovozlik yoki rasm yubor. Tarjima qilaman, ariza/e'lon yozaman, savolga javob beraman.")
+                    elif text:
+                        send(chat, ai(text))
+                except Exception:
+                    send(chat, "Xato bo'ldi, qayta urinib ko'r.")
+        except Exception:
+            time.sleep(3)
+
+@app.route("/")
+def home():
+    return "Bot ishlayapti"
+
+threading.Thread(target=bot, daemon=True).start()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
